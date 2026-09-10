@@ -152,8 +152,15 @@ class RentalController extends Controller
         foreach ($userFields as $f => $label) {
             if (blank($renter->{$f})) $missing[] = "арендатор — {$label}";
         }
-        foreach ($userFields as $f => $label) {
-            if (blank($landlord->{$f})) $missing[] = "арендодатель — {$label}";
+        // Арендодатель — ИП: реквизиты берутся из config/legal.php, а не из профиля пользователя.
+        $legalFields = [
+            'seller_name' => 'наименование ИП',
+            'inn' => 'ИНН',
+            'ogrn' => 'ОГРНИП',
+            'legal_address' => 'адрес',
+        ];
+        foreach ($legalFields as $f => $label) {
+            if (blank(config("legal.$f"))) $missing[] = "арендодатель (ИП) — {$label}";
         }
         foreach ($carFields as $f => $label) {
             if (! $car || blank($car->{$f})) $missing[] = "авто — {$label}";

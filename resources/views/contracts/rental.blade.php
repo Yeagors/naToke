@@ -33,6 +33,21 @@
     $city = config('contract.city');
     $today = now()->format('d.m.Y');
     $rentDate = ($rental->started_at ?: $rental->created_at)->format('d.m.Y');
+
+    // Арендодатель — ИП (реквизиты из config/legal.php), а не физлицо.
+    $L = config('legal');
+    $lv = fn ($k) => trim((string) ($L[$k] ?? '')) !== '' ? e($L[$k]) : '—';
+    $landlordParty = '<tr><td class="lbl">Наименование:</td><td>'.$lv('seller_name').'</td></tr>'
+        .'<tr><td class="lbl">ИНН:</td><td>'.$lv('inn').'</td></tr>'
+        .'<tr><td class="lbl">ОГРНИП:</td><td>'.$lv('ogrn').'</td></tr>'
+        .'<tr><td class="lbl">Адрес:</td><td>'.$lv('legal_address').'</td></tr>'
+        .'<tr><td class="lbl">Телефон:</td><td>'.$lv('phone').'</td></tr>'
+        .'<tr><td class="lbl">E-mail:</td><td>'.$lv('email').'</td></tr>'
+        .'<tr><td class="lbl">Банк:</td><td>'.$lv('bank_name').'</td></tr>'
+        .'<tr><td class="lbl">Расчётный счёт:</td><td>'.$lv('bank_account').'</td></tr>'
+        .'<tr><td class="lbl">БИК:</td><td>'.$lv('bank_bik').'</td></tr>'
+        .'<tr><td class="lbl">Корр. счёт:</td><td>'.$lv('bank_corr').'</td></tr>';
+    $landlordSign = $L['seller_sign'] ?? 'ИП';
 @endphp
 <!DOCTYPE html>
 <html lang="ru">
@@ -72,9 +87,9 @@
         <td class="right">{{ $rentDate }}</td>
     </tr></table>
 
-    <p>Гражданин:</p>
-    <table class="party">{!! $party($landlord) !!}</table>
-    <p>далее именуемое как «Арендодатель», с одной стороны, и гражданина:</p>
+    <p>Индивидуальный предприниматель:</p>
+    <table class="party">{!! $landlordParty !!}</table>
+    <p>далее именуемый «Арендодатель», с одной стороны, и гражданина:</p>
     <table class="party">{!! $party($renter, true) !!}</table>
     <p>далее именуемый «Арендатор», с другой стороны, совместно именуемые «Стороны», заключили настоящий Договор о нижеследующем:</p>
 
@@ -156,7 +171,7 @@
     <table class="sign">
         <tr><td>Арендодатель:</td><td>Арендатор:</td></tr>
         <tr>
-            <td><span class="line"></span> / {{ $signInitials($landlord) }}</td>
+            <td><span class="line"></span> / {{ $landlordSign }}</td>
             <td><span class="line"></span> / {{ $signInitials($renter) }}</td>
         </tr>
         <tr><td class="muted">Подпись / Фамилия И.О.</td><td class="muted">Подпись / Фамилия И.О.</td></tr>
@@ -169,8 +184,8 @@
     <h2>№ {{ $rental->id }} от {{ $rentDate }}</h2>
     <table class="head-row"><tr><td>{{ $city }}</td><td class="right">«___» ______________ 20___ г.</td></tr></table>
 
-    <table class="party">{!! $party($landlord) !!}</table>
-    <p>далее именуемое как «Арендодатель», с одной стороны, и гражданина:</p>
+    <table class="party">{!! $landlordParty !!}</table>
+    <p>далее именуемый «Арендодатель», с одной стороны, и гражданина:</p>
     <table class="party">{!! $party($renter, true) !!}</table>
     <p>далее именуемый «Арендатор», с другой стороны, составили настоящий Акт приемки-передачи транспортного средства.</p>
 
@@ -189,7 +204,7 @@
     <table class="sign">
         <tr><td>Арендодатель:</td><td>Арендатор:</td></tr>
         <tr>
-            <td><span class="line"></span> / {{ $signInitials($landlord) }}</td>
+            <td><span class="line"></span> / {{ $landlordSign }}</td>
             <td><span class="line"></span> / {{ $signInitials($renter) }}</td>
         </tr>
         <tr><td class="muted">Подпись / Фамилия И.О.</td><td class="muted">Подпись / Фамилия И.О.</td></tr>
@@ -236,7 +251,7 @@
     <table class="sign">
         <tr><td>Арендодатель:</td><td>Арендатор:</td></tr>
         <tr>
-            <td><span class="line"></span> / {{ $signInitials($landlord) }}</td>
+            <td><span class="line"></span> / {{ $landlordSign }}</td>
             <td><span class="line"></span> / {{ $signInitials($renter) }}</td>
         </tr>
         <tr><td class="muted">Подпись / Фамилия И.О.</td><td class="muted">Подпись / Фамилия И.О.</td></tr>
