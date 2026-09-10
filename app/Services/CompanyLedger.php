@@ -17,6 +17,11 @@ class CompanyLedger
     /**
      * @param  string  $type    income|expense
      */
+    /**
+     * @param  array<int,array{login:string,percent:float}>|null  $ownersOverride
+     *         Кастомная разбивка долей вместо config('owners.shares') —
+     *         напр. когда весь доход с пополнения идёт одному владельцу.
+     */
     public function record(
         string $type,
         float $amount,
@@ -24,10 +29,11 @@ class CompanyLedger
         string $source = 'manual',
         ?int $paymentRequestId = null,
         ?int $actorId = null,
+        ?array $ownersOverride = null,
     ): CompanyTransaction {
         $amount = round($amount, 2);
         $sign = $type === 'income' ? 1 : -1;
-        $owners = config('owners.shares', []);
+        $owners = $ownersOverride ?? config('owners.shares', []);
 
         return DB::transaction(function () use ($type, $amount, $comment, $source, $paymentRequestId, $actorId, $sign, $owners) {
             $ct = CompanyTransaction::create([

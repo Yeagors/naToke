@@ -20,19 +20,22 @@ class DashboardController extends Controller
         ];
 
         if (! $user->isAdmin()) {
-            // Активная аренда водителя для «экрана водителя».
-            $stats['active_rental'] = $user->rentals()
+            // Все активные аренды водителя для «экрана водителя» (их может быть > 1).
+            $stats['active_rentals'] = $user->rentals()
                 ->whereIn('status', ['open', 'paused'])
                 ->with(['car', 'tariff', 'batteries'])
                 ->latest('id')
-                ->first();
+                ->get();
         }
 
         if ($user->isAdmin()) {
+            // Балансы собственников не входят в общую сумму балансов (это доли, а не долг водителей).
+            $ownerLogins = collect(config('owners.shares', []))->pluck('login')->filter()->all();
+
             $stats['users_count'] = User::count();
             $stats['cars_count'] = Car::count();
             $stats['transactions_count'] = Transaction::count();
-            $stats['total_balance'] = (float) User::sum('balance');
+            $stats['total_balance'] = (float) User::whereNotIn('login', $ownerLogins)->sum('balance');
             $stats['total_fleet_balance'] = (float) Car::sum('balance');
             $stats['latest_users'] = User::latest()->take(5)->get();
         }

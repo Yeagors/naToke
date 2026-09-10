@@ -97,9 +97,11 @@ class PaymentService
             $splitAmount = $basis === 'charge'
                 ? (float) ($locked->charge_amount ?: $locked->amount)
                 : (float) $locked->amount;
+            // Доход с пополнений арендаторов Kugoo U5 / V3 Pro целиком идёт Назарову.
+            $ownersOverride = $this->ownerSharesForUser($user);
             try {
                 app(\App\Services\CompanyLedger::class)->record(
-                    'income', $splitAmount, "Пополнение по СБП #{$locked->id}", 'sbp', $locked->id, $actorId
+                    'income', $splitAmount, "Пополнение по СБП #{$locked->id}", 'sbp', $locked->id, $actorId, $ownersOverride
                 );
             } catch (\Throwable $e) {
                 report($e);
@@ -125,6 +127,25 @@ class PaymentService
         }
 
         return $request;
+    }
+
+    /**
+     * Кому идёт доход владельцев с этого пополнения. По умолчанию — по долям из
+     * config('owners.shares'). Но если пользователь арендует Kugoo U5 / V3 Pro,
+     * весь доход с его пополнений идёт одному владельцу (Назарову).
+     *
+     * @return array<int,array{login:string,percent:float}>|null
+     */
+    private function ownerSharesForUser(User $user): ?array
+    {
+        $rentsKugoo = $user->rentals()
+            ->whereIn('status', ['open', 'paused'])
+            ->whereHas('car', function ($q) {
+                $q->where('model', 'like', '%U5%')->orWhere('model', 'like', '%V3%');
+            })
+            ->exists();
+
+        return $rentsKugoo ? [['login' => 'nazarov', 'percent' => 100.0]] : null;
     }
 
     /**

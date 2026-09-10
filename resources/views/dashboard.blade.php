@@ -150,7 +150,7 @@
             </div>
         @else
             {{-- Driver "app" screen --}}
-            @php $rental = $stats['active_rental'] ?? null; @endphp
+            @php $rentals = $stats['active_rentals'] ?? collect(); @endphp
 
             {{-- Primary CTA: top up --}}
             <a href="{{ route('profile.edit') }}" class="btn btn-primary w-full justify-center mb-6 py-3.5 text-base">
@@ -158,11 +158,14 @@
                 Пополнить баланс по QR (СБП)
             </a>
 
-            {{-- My rental --}}
-            @if($rental)
-                <a href="{{ route('rentals.show', $rental) }}" class="block glass card-lift rounded-2xl p-6 mb-6">
+            {{-- My rentals (может быть несколько — тогда выбираешь, какую открыть) --}}
+            @if($rentals->count() > 1)
+                <h2 class="text-lg font-display font-semibold mb-3">Мои аренды <span class="text-ink-300">· {{ $rentals->count() }}</span></h2>
+            @endif
+            @forelse($rentals as $rental)
+                <a href="{{ route('rentals.show', $rental) }}" class="block glass card-lift rounded-2xl p-6 mb-4">
                     <div class="flex items-center justify-between mb-3">
-                        <h2 class="text-lg font-display font-semibold">Моя аренда #{{ $rental->id }}</h2>
+                        <h2 class="text-lg font-display font-semibold">Аренда #{{ $rental->id }}</h2>
                         <span class="badge {{ $rental->status->badgeClass() }}">{{ $rental->status->label() }}</span>
                     </div>
                     <div class="grid grid-cols-2 gap-4 text-sm">
@@ -194,11 +197,12 @@
                         @endif
                     </div>
                 </a>
-            @else
+            @empty
                 <div class="glass rounded-2xl p-6 mb-6 text-center text-ink-300">
                     Активной аренды нет. Обратитесь к администратору, чтобы оформить аренду велосипеда.
                 </div>
-            @endif
+            @endforelse
+            <div class="mb-2"></div>
 
             <div class="grid grid-cols-1 gap-6">
                 <div class="glass rounded-2xl p-6">
