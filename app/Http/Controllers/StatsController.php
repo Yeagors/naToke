@@ -26,6 +26,11 @@ class StatsController extends Controller
         $receivable = abs((float) User::where('role', 'driver')->where('balance', '<', 0)->sum('balance'));
         $debtorsCount = User::where('role', 'driver')->where('balance', '<', 0)->count();
 
+        // Список должников (водители с отрицательным балансом) — для раскрытия по клику на карточку.
+        $debtors = User::where('role', 'driver')->where('balance', '<', 0)
+            ->orderBy('balance') // самые большие долги первыми
+            ->get();
+
         $revenueRows = CarTransaction::query()
             ->where('type', 'income')
             ->whereNotNull('rental_id')
@@ -95,7 +100,7 @@ class StatsController extends Controller
         $bestDay = collect($revenueByDay)->sortByDesc('amount')->first();
 
         return view('stats.index', compact(
-            'receivable', 'debtorsCount', 'totalRevenue',
+            'receivable', 'debtorsCount', 'debtors', 'totalRevenue',
             'totalCars', 'rentedNow', 'idleNow',
             'revenueByDay', 'daysSeries',
             'monthStart', 'monthEnd', 'bestDay', 'now',

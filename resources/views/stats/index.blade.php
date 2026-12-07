@@ -33,7 +33,14 @@
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
 
             {{-- Receivable --}}
-            <div class="glass rounded-2xl p-5">
+            <div class="glass rounded-2xl p-5 {{ $debtorsCount > 0 ? 'cursor-pointer hover:ring-1 hover:ring-neon-red/40 transition' : '' }}"
+                 @if($debtorsCount > 0)
+                     x-data role="button" tabindex="0"
+                     title="Показать должников"
+                     @click="$dispatch('open-modal', 'debtors-modal')"
+                     @keydown.enter="$dispatch('open-modal', 'debtors-modal')"
+                     @keydown.space.prevent="$dispatch('open-modal', 'debtors-modal')"
+                 @endif>
                 <div class="flex items-start justify-between">
                     <div class="stat-label">Дебиторская задолженность</div>
                     <div class="w-9 h-9 rounded-lg flex items-center justify-center bg-neon-red/10 text-neon-red">
@@ -45,7 +52,10 @@
                 </div>
                 <div class="text-xs text-ink-300 mt-1">
                     @if($debtorsCount > 0)
-                        Должников: {{ $debtorsCount }}
+                        <span class="inline-flex items-center gap-1 text-neon-red/90">
+                            Должников: {{ $debtorsCount }}
+                            <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                        </span>
                     @else
                         Без должников 🎉
                     @endif
@@ -154,6 +164,45 @@
             </div>
         </section>
     </div>
+
+    {{-- Список должников (водители с балансом < 0) — открывается по клику на карточку дебиторки --}}
+    <x-modal name="debtors-modal" maxWidth="lg">
+        <div class="p-6">
+            <div class="flex items-start justify-between gap-3 mb-4">
+                <div>
+                    <h3 class="text-lg font-display font-bold">Должники</h3>
+                    <p class="text-sm text-ink-300 mt-0.5">
+                        Водители с балансом ниже нуля · {{ $debtorsCount }} чел. · долг
+                        <span class="text-neon-red font-semibold">{{ number_format($receivable, 2, '.', ' ') }} ₽</span>
+                    </p>
+                </div>
+                <button type="button" x-on:click="$dispatch('close')" class="text-ink-300 hover:text-ink-100 leading-none text-lg">✕</button>
+            </div>
+
+            <div class="max-h-[60vh] overflow-y-auto -mx-2 pr-1">
+                @forelse($debtors as $d)
+                    <a href="{{ route('users.show', $d) }}"
+                       class="flex items-center justify-between gap-3 px-2 py-2.5 rounded-xl hover:bg-white/5 transition border-b border-white/5 last:border-b-0">
+                        <div class="min-w-0">
+                            <div class="text-sm font-medium truncate">{{ $d->full_name }}</div>
+                            <div class="text-xs text-ink-300 truncate">
+                                {{ '@'.$d->login }}@if($d->phone) · {{ $d->phone }}@endif
+                            </div>
+                        </div>
+                        <div class="text-sm font-mono font-semibold text-neon-red whitespace-nowrap">
+                            {{ number_format((float) $d->balance, 2, '.', ' ') }} ₽
+                        </div>
+                    </a>
+                @empty
+                    <div class="text-sm text-ink-300 px-2 py-4">Должников нет.</div>
+                @endforelse
+            </div>
+
+            <div class="flex justify-end mt-5">
+                <button type="button" x-on:click="$dispatch('close')" class="btn btn-ghost">Закрыть</button>
+            </div>
+        </div>
+    </x-modal>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js" defer></script>
     <script>
